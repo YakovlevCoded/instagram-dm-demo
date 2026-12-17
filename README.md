@@ -6,7 +6,7 @@ This design assumes the team already runs a shared, managed Kafka service. The a
 
 **[Try the interactive demo](https://blotato-leo-demo.netlify.app/)** · Select **Play walkthrough**. The browser illustrates Kafka without a live broker. [Run Apache Kafka locally](realisation/README.md#run-the-kafka-profile) with PostgreSQL and the HTTP simulator.
 
-The demo never contacts Instagram. A [separate API check](docs/evidence.md#instagram-api-check) confirmed one public reply. Instagram rejected the private reply (HTTP 403). No DM went out.
+The demo never contacts Instagram. A [separate API check](docs/evidence.md#instagram-api-check) confirmed one public reply.
 
 ## Review guide
 
