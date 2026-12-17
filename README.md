@@ -4,13 +4,46 @@ A visitor comments `pricing` on an Instagram post. The shop replies in public, t
 
 **[Try the interactive demo](https://blotato-leo-demo.netlify.app/)** · Select **Play walkthrough**. The simulator never contacts Instagram.
 
-**My contribution** · I set the conditions for each send. I required a transactional outbox and tests with competing workers. I chose Kafka for independent replay, assuming the team already runs a shared service. For typos like `Pricng`, I required the shop to approve each spelling before it can trigger a reply.
+**My contribution** · I designed the initial architecture and reviewed the agents’ code and design proposals. I required a transactional outbox and tests for competing workers. I chose Kafka for independent replay, assuming the team already runs it. I also required shop approval for typos like `Pricng`.
 
-**[AI assistance](AI-USAGE.md)** · ChatGPT helped with the design. Codex and DeepSeek Flash wrote and reviewed code and tests. Codex wrote the docs and ran the tests and benchmarks.
+**[AI assistance](AI-USAGE.md)** · I used Orca’s software development factory workflow. GPT-6.3 Astra helped design and review the architecture. DeepSeek V4.1 Flash implemented selected components and independently reviewed the initial design.
 
 ## Architecture
 
-![The integration feeds Kafka. The worker sends outside the database transaction. Only confirmed steps reach analytics and audit.](docs/architecture.png)
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 20
+    rankSpacing: 28
+    padding: 6
+---
+flowchart TD
+  accTitle: Message intake, HTTP send and independent event readers
+  subgraph intake[Incoming messages]
+    direction LR
+    I("<b>Integration</b><br/>Verify sender"):::action --> K[Kafka input]:::bus --> C("<b>Consumer</b><br/>Check key"):::action
+  end
+  intake -->|Advance offset only<br/>after DB commit| pg
+  subgraph pg[PostgreSQL]
+    DB("<b>One commit</b><br/>Inbox + state<br/>+ command"):::store
+    O["<b>Transactional Outbox Pattern</b><br/>One commit for<br/>receipt + event"]:::store
+  end
+  DB --> W("<b>Worker</b><br/>Claim command"):::action
+  W --> H("External<br/>HTTP sender"):::action
+  H --> D{Receipt?}:::store
+  D -->|Missing| U("<b>UNKNOWN</b><br/>No retry"):::warn
+  D -->|Accepted| O
+  O --> R("<b>Relay</b><br/>Publish event"):::action --> F[Kafka facts]:::bus
+  F --> A(Analytics):::action
+  F --> T(Audit):::action
+  style intake fill:#f6f8fa,stroke:#a7b3c3,color:#324766
+  style pg fill:#f6f8fa,stroke:#a7b3c3,color:#324766
+  classDef bus fill:#edf0ff,stroke:#6976bd,color:#263570
+  classDef action fill:#e3f6f0,stroke:#24826d,color:#0d5345
+  classDef store fill:#e8f2fa,stroke:#32638a,color:#123a5b
+  classDef warn fill:#fff2df,stroke:#b4701b,color:#7d4200
+```
 
 The [consumer](realisation/src/kafka.ts) saves the inbox decision, run state and any new command in one transaction. It then advances the Kafka offset. A replay adds no duplicate command to `effects`. The worker checks the recipient and deadline before calling the HTTP sender outside the transaction.
 
@@ -20,20 +53,44 @@ The [assignment](docs/specification.md) leaves the company’s stack open. The b
 
 [Diagram source](docs/architecture.mmd) · [Design decisions](docs/decisions.md) · [Evidence](docs/evidence.md) · [Run locally](realisation/README.md)
 
-## What can go wrong?
+## Corner cases
 
-- **A busy account.** One [account lock](docs/decisions.md#adr-2-serialize-transitions-per-account) protects the quota but limits throughput on popular posts.
-- **A missed request.** Try **Customer typo**, then **Allow variants**. The [new rule](docs/decisions.md#adr-7-recognize-the-comment-before-starting-a-run) won’t answer the original comment.
-- **An early reply.** The worker requests a DM by comment ID only after the provider accepts the public reply. An [early answer](REVIEW.md#early-reply-race) waits for a receipt that confirms the recipient on that account.
-- **A lost receipt.** After handoff, an uncertain attempt stays `UNKNOWN` until evidence resolves it. The worker never retries it automatically. The visitor may miss the link.
+✅ **Kafka replay** — A duplicate creates no second command.<br>
+✅ **Competing workers** — Only one worker sends the reply.<br>
+✅ **Typo** — `Pricng` triggers no reply without shop approval.<br>
+✅ **Early reply** — A receipt must confirm the recipient.<br>
+✅ **Lost acknowledgment** — `UNKNOWN` blocks automatic retries.<br>
+✅ **STOP before authorization** — The pending send is canceled.<br>
+✅ **Confirmed 429 rejection** — Retries honor `Retry-After`.
+
+[All corner cases and tests](CORNER-CASES.md) · [Early reply race](REVIEW.md#early-reply-race)
 
 ## Verification checklist
 
-- [x] Lint, strict type checks, the build and [failure tests](CORNER-CASES.md) passed, including [cancellation](REVIEW.md#process-and-transaction-drills) and [restore](realisation/tests/restore.test.ts).
-- [x] [Local Kafka tests](docs/evidence.md#local-kafka-check) covered restart, rebalance and relay replay without extra sends.
-- [x] Two HTTPS sessions covered duplicates, early replies, lost receipts, recovery, STOP and reset. The server rejected a foreign origin.
+- [x] Lint, strict type checks, the build and 136 automated tests passed, including [cancellation](REVIEW.md#process-and-transaction-drills) and [restore](realisation/tests/restore.test.ts).
+- [x] [Local Kafka tests](docs/evidence.md#local-kafka-check) passed with a real broker.
+- [x] Two HTTPS sessions covered replay and recovery. The server rejected a foreign origin.
 - [x] Two GET requests confirmed one public reply in a [separate Instagram API check](docs/evidence.md#instagram-api-check).
 
 ## Scaling
 
-The [local HTTP simulator](realisation/BENCHMARK.md#execution-record) recorded about **21 acceptances per second** without Kafka. More workers used more CPU with little gain. If the queue grows, [check quotas and database waits](docs/scaling.md) first.
+Each configuration completed 100 simulated sends in [one local HTTP run](realisation/BENCHMARK.md#execution-record) under five seconds, without Kafka or Instagram.
+
+| Workers | Accepted/s | Input ACK p95 (ms) |
+|---:|---:|---:|
+| 1 | 21.11 | 36.49 |
+| 2 | 21.72 | 35.04 |
+| 4 | 20.64 | 31.57 |
+
+Two workers improved throughput by 2.9%. Four workers delivered lower throughput than one and used 3.6× as much total worker CPU time. This workload didn’t justify more workers. Production capacity remains untested.
+
+**Suggested pilot thresholds**
+
+| Signal | Action |
+|---|---|
+| Oldest Kafka input >30 s for 5 min | Check partition skew and database waits. Add consumers up to the partition count. |
+| Oldest eligible send >30 s for 5 min | Add one worker if primary utilization is below 65% and quota remains. Stop if throughput gains fall below 10%. |
+| History or reports use >20% of primary DB time for 15 min | Index first, then consider a read replica for reads that tolerate lag. |
+| Repeated reports exceed 2 s at p95 for 15 min | Evaluate a materialized view. |
+
+[Capacity calculations and sharding](docs/scaling.md#scaling-signals)
