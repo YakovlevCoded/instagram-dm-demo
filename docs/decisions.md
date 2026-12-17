@@ -55,7 +55,7 @@ A [Kafka transaction](https://kafka.apache.org/41/design/design/) cannot include
 
 Without a shared bus, start with the PostgreSQL worker for this single recipe. Polling competes with admission. We maintain claim fairness, lease recovery, retries and timers. [pg-boss](https://github.com/timgit/pg-boss) could schedule jobs in the same transaction and reduce that work. Pass the effect key and recheck the ledger before sending. Neither queue gives separate teams a replayable event log by default.
 
-With no bus, reconsider Kafka when two consumers need independent replay. For a performance trial, require ready age above 30 seconds for five minutes despite spare provider quota. Confirm that reporting or polling delays admission after [tuning](#when-to-add-infrastructure). Compare queue age and admission latency under the same load.
+If the team has no shared bus, use the [pilot thresholds](scaling.md#scaling-signals) to decide when to test Kafka.
 
 #### Event contract
 
@@ -158,17 +158,7 @@ A retired timestamp remains ineligible after clock rollback. A verified STOP can
 
 Monitor the oldest UNKNOWN hold per account. Restrict evidence to authorized support staff. Match the receipt to the original attempt before releasing a hold. Define deletion periods for each ledger and audit erasure separately. Loss of evidence never authorizes another send.
 
-### When to add infrastructure
-
-Use these proposed pilot thresholds alongside the [capacity estimates](../README.md#capacity-planning-and-scaling).
-
-| Signal | Try first | If the problem persists |
-|---|---|---|
-| Ready age above 30 s for five minutes | Check quota, lock waits and plans. Add one worker with spare capacity. | If gains stay below 10% and one account dominates locks, split conversation locks. Keep quota reservations atomic. |
-| Quota locks dominate p95 admission above 250 ms for five minutes | Shorten transactions and batch reservations. | Consider a shared Redis limiter across services. Budget for failover and deny sends when quota is uncertain. PostgreSQL still owns attempts. |
-| Oldest unprocessed input exceeds 30 s for five minutes | Check lag by partition, rebalances and database waits. Add consumers up to the partition count if capacity permits. | For a hot partition, plan a drained cutover to a new topic. Preserve conversation order. |
-| Oldest unpublished fact exceeds 30 s for five minutes | Check the relay and broker acknowledgments. Resume with the same event IDs. | Batch by run after measuring. Keep a single publisher per run. |
-| Reports consume over 20% of primary database time for 15 minutes | Tune indexes and paginate. | For frequent reports, consider precomputed counts or a replica with a two-second lag budget. [History reads](../README.md#scaling-signals) can tolerate 30 seconds in this proposal. Stop stale reports. Keep decisions on the primary. |
+See the [capacity model and scaling thresholds](scaling.md) for worker counts, database sizing and Kafka lag.
 
 ## What to reuse
 

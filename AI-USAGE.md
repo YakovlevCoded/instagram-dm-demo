@@ -1,48 +1,48 @@
 # How I used AI
 
-I set the scope and reviewed the work. I also asked AI to review the implementation independently.
+<img src="docs/cloud.jpeg" width="165" alt="An old man raises his fist at a cloud">
+
+*Man yells at agents in the cloud*
 
 ## My contribution
 
-- [x] I defined the problem, reviewed the architecture drafts and specified failure cases.
-- [x] I collected open-source examples and shared them with the agents.
-- [x] I organized the project skills, set the lint rules and reviewed the code for readability.
-- [x] I set limits for tests on external services. I approved a bounded local test with a simulator.
-- [x] I chose a demo without login and required explicit approval for spelling variants.
-- [x] I tried the first demo. The chat and counters did not explain where each event went. I asked for a step-by-step diagram.
+### Product and design
 
-## Research and implementation
+- [x] I turned the [assignment](docs/specification.md#original-problem) into a flow and acceptance criteria. Only a valid email from the same visitor can release the link. I kept the runnable prototype optional so reviewers could assess the design on its own.
+- [x] I proposed normalizing comments so a typo would not cost the shop a customer. I used `Pricng` as the [test case](realisation/tests/keyword.test.ts#L66). It prompts a suggestion, and the shop decides which variants can trigger future replies.
+- [x] I collected open-source examples and suggested Postiz. I asked the agents to [compare our design with working implementations](docs/decisions.md#what-to-reuse).
+- [x] I weighed a PostgreSQL queue, a queue library and an event bus. I chose to [reuse Kafka](docs/decisions.md#adr-1-kafka-and-postgresql) if the team already runs it. Other services can then replay events independently.
 
-ChatGPT and Codex helped me find examples. Codex checked the links and source ranges in the [decision records](docs/decisions.md#what-to-reuse).
+### Reliability and review
 
-- [Postiz](https://github.com/gitroomhq/postiz-app), [InstaDM](https://github.com/wantedvikas/instadm) and [Chatwoot](https://github.com/chatwoot/chatwoot) informed the messaging examples.
-- [pg-boss](https://github.com/timgit/pg-boss), [River](https://github.com/riverqueue/river) and [Sentry](https://github.com/getsentry/sentry) informed the transaction and queue examples.
+- [x] At each design review, I checked what could happen if two workers claimed the same send. I required a [transactional outbox](realisation/migrations/003_facts.sql) so a crash cannot leave a committed acceptance without its event.
+- [x] I specified [failure scenarios](REVIEW.md#invariants-and-evidence) for lock contention, duplicate events, early replies and lost acknowledgments. I also required checks for HTTP 429 and [account quotas](realisation/tests/quota.test.ts).
+- [x] I organized the project skills and mapped each task to its [instructions and checks](AGENTS.md) in reading order. I required [tests before changes](.agent/rules/testing.md), [independent review](.agent/rules/review.md) by another agent and separate [checks for edge cases](.agent/rules/edge-cases.md).
+- [x] I set a 300-line limit per handwritten file and ruled out code comments. I checked the code, docs and diagrams for readability.
+
+### Demo and testing
+
+- [x] I chose a demo without login. When I tried it, the counters did not explain where events went. I asked for a [step-by-step animation](realisation/README.md#try-the-interactive-demo) that shows Kafka and the outbox, plus a **Customer typo** scenario.
+- [x] I set the scope for unit, integration and end-to-end tests. I requested a [real local broker](docs/evidence.md#local-kafka-check) to check restart and replay.
+- [x] I requested [local runs with 1, 2 and 4 workers](realisation/BENCHMARK.md#execution-record) and [thresholds](docs/scaling.md#scaling-signals) for adding workers and deciding when to stop.
+- [x] I connected my Instagram business account and authorized a [live check](docs/evidence.md#instagram-api-check) with myself as the only recipient. I reviewed the result and decided to stop at the confirmed public reply.
+
+## What the agents did
+
+ChatGPT and Codex helped research and design the workflow. Codex wrote most of the code and tests, including the simulator, Kafka adapter, transactional outbox and local KRaft profile. Some early code came before its tests.
+
+DeepSeek V4.1 Flash through OpenCode Go drafted the validators, matcher, SQL scanner, replay cleanup, history query and parts of the tests. Codex corrected and integrated those drafts.
+
+Flash reviewed masked code and found that shutdown could overwrite a pending receipt. Codex reproduced the race, matched replies to attempts, limited shutdown time and added [regression tests](realisation/tests/ipc.test.ts). Flash reviewed the fix. Codex also fixed an account switch when a caller reused an object and added [seven regression tests](realisation/tests/scope.test.ts).
+
+Codex adapted Flash’s animation, published the [walkthrough](README.md) and checked it in Chrome. It ran the automated tests, the local broker profile and the workload benchmarks with synthetic inputs. It wrote the documentation, drew the diagrams and reviewed the release files. Production capacity remains unverified.
+
+With my permission, an agent used Chrome to create a post and comment `pricing` on my account. The agent ran [direct API checks](docs/evidence.md#instagram-api-check) separately. They confirmed one public reply. Instagram denied the private message request. The agent did not retry.
+
+## Sources
+
+Codex checked the [specific code examples](docs/decisions.md#what-to-reuse) behind the design.
+
+- Messaging examples came from [Postiz](https://github.com/gitroomhq/postiz-app), [InstaDM](https://github.com/wantedvikas/instadm) and [Chatwoot](https://github.com/chatwoot/chatwoot).
+- [pg-boss](https://github.com/timgit/pg-boss), [River](https://github.com/riverqueue/river) and [Sentry](https://github.com/getsentry/sentry) informed the queue and transaction design.
 - [Mastodon](https://github.com/mastodon/mastodon) and [Trigger.dev](https://github.com/triggerdotdev/trigger.dev) informed the replay and replica checks.
-
-ChatGPT and Codex helped draft the design. Codex wrote most of the workflow, simulator and tests. DeepSeek V4.1 Flash through OpenCode Go drafted validators, the matcher, the SQL scanner, replay cleanup, the history query and parts of the tests. Codex corrected and integrated the drafts. Some early code preceded its tests.
-
-Flash reviewed masked sources and found a race in the test driver. A stop command could replace a pending receipt. Codex reproduced one accepted call with an unknown result and a successful process exit. Codex added [regression tests](realisation/tests/ipc.test.ts), matched replies to attempts and limited shutdown time. Flash reviewed that fix separately.
-
-In a separate review, Codex reproduced an account switch when a caller reused an object during a database operation. It added [seven regression tests](realisation/tests/scope.test.ts) and fixed the local implementation to keep the original account throughout each operation.
-
-Codex built and published the [walkthrough](README.md), adapted a packet animation from Flash and checked the hosted scenarios in Chrome. Codex also tested rate limits and the local workload, edited the English documentation and renamed the scenario to **Customer typo**. These checks used synthetic inputs. Production capacity remains unverified.
-
-I chose the shared Kafka assumption for the main design. Codex wrote the Kafka adapter, acceptance outbox, KRaft fixture and tests. It ran the local broker profile and updated the static walkthrough on the existing site. The browser illustrates the Kafka steps without running a broker.
-
-I entered the test comment on my own post in Chrome. Codex checked the supplied [API evidence](docs/evidence.md#instagram-api-check), updated the architecture diagrams and reviewed the release archive. The API requests ran separately from the workflow tests.
-
-<details>
-<summary>Man yells at agents in the cloud</summary>
-
-~~~text
-      .--------------------.
-   .-(  Agents in the cloud  )-.
-  (    We lost the receipt.     )
-   '---------------------------'
-                 |
-       PLEASE DO NOT RETRY.
-                 |
-                me
-~~~
-
-</details>

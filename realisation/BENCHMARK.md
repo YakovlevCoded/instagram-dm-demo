@@ -33,7 +33,7 @@ A profile creates at most four child processes with a one-connection pool each, 
 
 ## Execution record
 
-The [root capacity section](../README.md#capacity-planning-and-scaling) distinguishes hypothetical production sizing from this local workload. Local functional checks used Node.js 24.22.3, npm 11.19.1, Fastify 5.12.10 and PostgreSQL 16.14 on macOS arm64.
+The [capacity model](../docs/scaling.md) distinguishes hypothetical production sizing from this local workload. Local functional checks used Node.js 24.22.3, npm 11.19.1, Fastify 5.12.10 and PostgreSQL 16.14 on macOS arm64.
 
 On 17 December 2026, the driver ran each profile once in order on an Apple M4 with 10 cores and 16 GiB of memory. Each run used a fresh PostgreSQL cluster and two loopback simulators. The [functional probe](tests/probe.test.ts) ran separately. The [IPC tests](tests/ipc.test.ts) check stop order, stale receipts, timeout and disconnect. The parent requires a drain observation, one resource report per worker and clean exits.
 

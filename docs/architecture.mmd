@@ -1,20 +1,51 @@
-flowchart TB
-    visitor["Visitor → Trusted integration<br/>Comment or classified DM"] --> input["Kafka · Input events"]
-    input --> consumer["Workflow consumer"]
-    consumer -->|Admit| db[("PostgreSQL<br/>Inbox, run and command in one commit<br/>Receipt and fact in one commit")]
-    consumer -->|After admission commits| offset["Commit next offset<br/>to Kafka"]
-    db -->|Due command| worker["Worker · Check quota and lease<br/>Commit the handoff"]
-    worker --> http["HTTP sender → Simulator<br/>Outside the transaction"]
-    http -->|Settle attempt| db
-    http -->|Lost receipt| hold["UNKNOWN<br/>No automatic retry"]
-    db -->|Fact outbox| relay["Relay · Publish accepted steps"]
-    relay --> facts["Kafka · Acceptance facts"]
-    facts --> readers["Analytics and audit<br/>Independent replay · No sends"]
-    classDef store fill:#153e54,color:#fff,stroke:#153e54
-    classDef step fill:#e7f6f0,color:#104c40,stroke:#287d68
-    classDef event fill:#efefff,color:#35336c,stroke:#7375a6
-    classDef warn fill:#fff4dd,color:#764804,stroke:#b58335
-    class db store
-    class visitor,consumer,worker,http,relay,readers step
-    class input,offset,facts event
-    class hold warn
+---
+config:
+  theme: base
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: 20px
+    lineColor: "#334e68"
+  themeCSS: |
+    .block .label, .nodeLabel, .label, .label p { font-family: Arial !important; font-size: 20px !important; line-height: 1.27 !important; }
+    .edgePaths path, .edgePath .path, .flowchart-link { stroke-width: 2.6px !important; }
+  block:
+    padding: 17
+---
+block-beta
+  columns 3
+  input["<b>Kafka input</b><br/>Comment or DM"]
+  consumer["<b>Consumer</b><br/>Check routing key"]
+  offset["<b>Kafka offset + 1</b><br/>After DB commit"]
+  block:pg:3
+    columns 3
+    admit["<b>PostgreSQL</b><br/>One transaction<br/>Inbox, state, intent"]
+    settle["<b>PostgreSQL</b><br/>One transaction<br/>Receipt + fact"]
+    outbox["<b>Transactional<br/>Outbox</b><br/>fact_outbox"]
+  end
+  worker["<b>Worker</b><br/>Claim intent<br/>Commit handoff"]
+  http["<b>HTTP simulator</b><br/>Outside the<br/>transaction"]
+  relay["<b>Relay</b><br/>Publish facts"]
+  unknown["<b>UNKNOWN</b><br/>Lost receipt<br/>No automatic retry"]
+  readers["<b>Analytics + audit</b><br/>Replay, no sends"]
+  facts["<b>Kafka</b><br/>Acceptance facts"]
+  input --> consumer
+  consumer --> offset
+  consumer --> admit
+  admit --> worker
+  worker --> http
+  http --> settle
+  http --> unknown
+  settle --- outbox
+  outbox --> relay
+  relay --> facts
+  facts --> readers
+  classDef bus fill:#edf0ff,stroke:#6976bd,color:#263570
+  classDef action fill:#e3f6f0,stroke:#24826d,color:#0d5345
+  classDef store fill:#e8f2fa,stroke:#32638a,color:#123a5b
+  classDef title fill:#123a5b,stroke:#123a5b,color:#fff
+  classDef warn fill:#fff2df,stroke:#b4701b,color:#7d4200
+  class input,offset,facts bus
+  class consumer,worker,http,relay,readers action
+  class pg,admit,settle store
+  class outbox title
+  class unknown warn

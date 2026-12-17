@@ -16,7 +16,7 @@
 | Delivery and security | [Security](.agent/rules/security.md), [adapter check](.agent/skills/adapter-check/SKILL.md) | [Handoff tests](realisation/tests/gate.test.ts) |
 | Corner cases | [Edge cases](.agent/rules/edge-cases.md), [race review](.agent/skills/race-review/SKILL.md) | [Checklist](CORNER-CASES.md), [process drills](REVIEW.md#process-and-transaction-drills) |
 | Demo | [Walkthrough](realisation/README.md#try-the-interactive-demo) | [Replay](realisation/tests/walkthrough.test.ts), [sessions](realisation/tests/browser.test.ts) |
-| Scaling | [Decision thresholds](docs/decisions.md#when-to-add-infrastructure) | [Local protocol](realisation/BENCHMARK.md), [driver probe](realisation/tests/probe.test.ts) |
+| Scaling | [Capacity model](docs/scaling.md) and [thresholds](docs/scaling.md#scaling-signals) | [Local protocol](realisation/BENCHMARK.md), [driver probe](realisation/tests/probe.test.ts) |
 | Editing and AI disclosure | [Wording](docs/specification.md#why-the-demo-uses-different-wording) | Check links, [API evidence](docs/evidence.md#instagram-api-check) and [authorship](AI-USAGE.md). |
 
 ## Project rules

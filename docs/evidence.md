@@ -13,9 +13,11 @@ The [architecture diagram](architecture.png) follows a comment through the workf
 | Recover the pricing link safely | ADR 4 requires evidence for the exact attempt. | [Handoff](../realisation/src/dispatch.ts) | [Lost receipt](../realisation/tests/evidence.test.ts) | Missing evidence can stop the run. |
 | Keep replay protection | ADR 5 separates history from replay keys. | [Cleanup](../realisation/src/retention.ts) | [Retention](../realisation/tests/retention.test.ts), [migration](../realisation/tests/backfill.test.ts), [restore](../realisation/tests/restore.test.ts) | The adapter must verify the replay horizon. |
 | Explore failure cases | The simulator uses the same worker. | [Browser driver](../realisation/web/journey.ts) | [Sessions](../realisation/tests/browser.test.ts), [replay](../realisation/tests/walkthrough.test.ts) | The provider and its evidence are synthetic. |
-| Estimate capacity | Separate intake, attempts, waits and cleanup. | [Workload](../realisation/scripts/load.ts) | [Storage](../realisation/tests/storage.test.ts), [results](../realisation/BENCHMARK.md#execution-record) | A short experiment cannot establish steady production capacity. |
+| Estimate capacity | Separate intake, attempts, waits and cleanup. | [Capacity model](scaling.md) and [driver](../realisation/scripts/load.ts) | [Storage](../realisation/tests/storage.test.ts), [results](../realisation/BENCHMARK.md#execution-record) | A short experiment cannot establish steady production capacity. |
 
 See the [open-source examples](decisions.md#what-to-reuse) behind the design and the [gaps in test coverage](../REVIEW.md#where-the-tests-stop).
+
+The sample handles one recipe per account. [Overlapping rules](decisions.md#when-rules-overlap) and [mixed worker versions](decisions.md#changing-a-running-workflow) remain design proposals. The checks exclude hosted Supabase, primary failover, sustained production load and screen reader speech. The [example funnel](#example-funnel) uses hypothetical counts. No analytics service reconciles them after cleanup.
 
 ## Local Kafka check
 
@@ -27,11 +29,11 @@ On 17 December 2026, the [KRaft profile](../realisation/README.md#run-the-kafka-
 - The relay stopped after publication and before the database update. Analytics and audit each read four records with three distinct event IDs. The simulator still had three calls and three acceptances.
 - A second visitor completed all three steps without faults. Analytics resumed at its saved offsets and read three new facts.
 
-The [outbox test](../realisation/tests/kafka.test.ts) also forced a database failure during settlement. The fact and the receipt rolled back together. The [browser walkthrough](../realisation/web/replay.js) illustrates Kafka without a broker. Chrome checks at 390 and 1320 pixels covered duplicate input, typos, early replies, missing receipts, recovery and STOP. Keyboard navigation and replay sent no additional POST requests. The [capacity measurements](../realisation/BENCHMARK.md) exclude Kafka.
+The [outbox test](../realisation/tests/kafka.test.ts) also forced a database failure during settlement. The fact and the receipt rolled back together. The [browser walkthrough](../realisation/web/replay.js) illustrates Kafka without a broker. Chrome checks at 390 and 1320 pixels covered duplicate input, typos, early replies, missing receipts, recovery and STOP. Keyboard navigation and replay sent no additional POST requests. The [capacity measurements](../realisation/BENCHMARK.md) exclude Kafka. This check did not measure production lag or test broker failover, topic permissions or replay beyond retention.
 
 ## Instagram API check
 
-On 17 December 2026, the account owner used Chrome to comment `pricing` on their own post. The following requests went directly to the Instagram API (v21.0). The server recorded each response time in UTC.
+On 17 December 2026, the owner connected the account and authorized the check. An agent used Chrome to create a post and comment `pricing` on it. The agent then sent the following requests directly to the Instagram API (v21.0). The server recorded each response time in UTC.
 
 - **13:04:53.075–13:04:53.583** · Four GETs returned HTTP 200. The profile, comment, post owner and keyword matched.
 - **13:04:53.906** · `GET /{comment}/replies` returned HTTP 200 with no replies and no next page.
