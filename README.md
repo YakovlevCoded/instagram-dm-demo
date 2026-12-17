@@ -10,11 +10,11 @@ A visitor comments `pricing` on an Instagram post. The shop replies in public, t
 
 ## Architecture
 
-![The worker sends outside PostgreSQL. A relay publishes accepted steps from the transactional outbox.](docs/architecture.png)
+![The integration feeds Kafka. The worker sends outside the database transaction. Only confirmed steps reach analytics and audit.](docs/architecture.png)
 
-The [consumer](realisation/src/kafka.ts) saves the inbox decision, run state and any new command in one transaction. It commits the Kafka offset next. A replay finds the original decision and adds no duplicate to `effects`.
+The [consumer](realisation/src/kafka.ts) saves the inbox decision, run state and any new command in one transaction. It then advances the Kafka offset. A replay adds no duplicate command to `effects`. The worker checks the recipient and deadline before calling the HTTP sender outside the transaction.
 
-The worker checks the account, recipient, deadline and quota before the HTTP call. PostgreSQL commits each acceptance receipt and its [outbox entry](realisation/migrations/003_facts.sql) together. If the relay publishes a fact twice, analytics and audit count it once. Neither sends DMs.
+**Transactional Outbox Pattern** · PostgreSQL commits the acceptance receipt and its [`fact_outbox`](realisation/migrations/003_facts.sql) row together. The event survives a crash after commit, and readers use its stable ID to ignore duplicates.
 
 The [assignment](docs/specification.md) leaves the company’s stack open. The browser illustrates Kafka. The [local KRaft profile](realisation/README.md#run-the-kafka-profile) runs a real broker.
 
