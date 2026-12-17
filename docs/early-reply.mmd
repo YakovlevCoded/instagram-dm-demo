@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    participant D as Worker
+    participant P as PostgreSQL
+    participant I as Integration
+    participant U as Instagram user
+    D->>P: Commit SENDING for prompt attempt A
+    D->>I: Private reply by original comment ID
+    I->>U: Ask for email
+    U->>I: DM in reply to message M
+    I->>P: Lock account, park eligible fact for A
+    Note over D,P: No link before authoritative acceptance
+    alt Response arrives
+        I-->>D: M, recipient R, provider time
+    else Lost ACK
+        D->>P: Record UNKNOWN, never auto-retry
+        I-->>D: Later, trusted evidence for A
+    end
+    D->>P: Lock, validate A + R + M and deadlines
+    Note over D,P: Record acceptance and consume fact<br/>with one link intent in a single commit
+    I->>P: Duplicate DM hits the same inbox key
+    D->>P: Authorize link under current policy
+    D->>I: Send link to R
+    I-->>D: Accepted
+    D->>P: Close run

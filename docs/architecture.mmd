@@ -1,0 +1,20 @@
+flowchart TB
+    visitor["Visitor → Trusted integration<br/>Comment or classified DM"] --> input["Kafka · Input events"]
+    input --> consumer["Workflow consumer"]
+    consumer -->|Admit| db[("PostgreSQL<br/>Inbox, run and command in one commit<br/>Receipt and fact in one commit")]
+    consumer -->|After admission commits| offset["Commit next offset<br/>to Kafka"]
+    db -->|Due command| worker["Worker · Check quota and lease<br/>Commit the handoff"]
+    worker --> http["HTTP sender → Simulator<br/>Outside the transaction"]
+    http -->|Settle attempt| db
+    http -->|Lost receipt| hold["UNKNOWN<br/>No automatic retry"]
+    db -->|Fact outbox| relay["Relay · Publish accepted steps"]
+    relay --> facts["Kafka · Acceptance facts"]
+    facts --> readers["Analytics and audit<br/>Independent replay · No sends"]
+    classDef store fill:#153e54,color:#fff,stroke:#153e54
+    classDef step fill:#e7f6f0,color:#104c40,stroke:#287d68
+    classDef event fill:#efefff,color:#35336c,stroke:#7375a6
+    classDef warn fill:#fff4dd,color:#764804,stroke:#b58335
+    class db store
+    class visitor,consumer,worker,http,relay,readers step
+    class input,offset,facts event
+    class hold warn

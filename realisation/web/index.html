@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instagram DM Demo · From a comment to a private link</title>
+<link rel="stylesheet" href="/screen.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div class="bar">
+<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#103e43"/><path d="M8 10h12a4 4 0 0 1 0 8h-8a3 3 0 0 0 0 6h7m-3-3 3 3-3 3" stroke="#9fe9c8" stroke-width="2" fill="none"/><circle cx="9" cy="10" r="3" fill="#fff"/></svg>
+<h1>Instagram DM Demo</h1><span class="badge"><i></i> Simulator</span>
+</div></header>
+<main>
+<div class="headline"><h2>From a comment to a private link</h2><button id="reset">↺ &nbsp; Reset</button></div>
+<nav aria-label="Scenarios">
+<button data-case="run" aria-pressed="true" title="Run example">Normal</button>
+<button data-case="duplicate" aria-label="Duplicate event">Duplicate<span> event</span></button>
+<button data-case="missing">Customer typo</button>
+<button data-case="early">Early reply</button>
+<button data-case="lost">Lost ACK</button>
+</nav>
+<p class="transport"><strong>Kafka is an illustration.</strong> This session uses no live broker. The local KRaft profile runs Apache Kafka.</p>
+<div class="layout">
+<section class="stage" aria-label="Walkthrough">
+<div id="map" role="img" aria-label="The consumer reads Kafka input and commits the decision in PostgreSQL before the offset. Only the worker calls the simulator. The relay publishes accepted steps to Kafka for analytics and audit.">
+<div class="boundary"><span>One PostgreSQL transaction</span></div>
+<div class="node" id="visitor"><strong>Visitor</strong><span id="word">“pricing”</span></div>
+<div class="node" id="inbound"><strong>Kafka</strong><span>Input events</span></div>
+<div class="node" id="gate"><strong>Consumer</strong><span>Workflow</span></div>
+<div class="node" id="db"><strong>PostgreSQL</strong><span>Run + outbox</span></div>
+<div class="node" id="worker"><strong>Worker</strong><span>Authorize send</span></div>
+<div class="node" id="sim"><strong>Simulator</strong><span>HTTP only</span></div>
+<div class="node" id="relay"><strong>Relay</strong><span>Read facts</span></div>
+<div class="node" id="facts"><strong>Kafka</strong><span>Accepted steps</span></div>
+<div class="node" id="readers"><strong>Analytics</strong><span>+ audit</span></div>
+<svg id="wires" aria-hidden="true"></svg>
+</div>
+<div class="player">
+<div class="rail" id="rail"></div>
+<div id="notice" role="status" aria-live="polite" aria-atomic="true">
+<div id="number">Example</div>
+<h3 id="title">A visitor comments “pricing”</h3>
+<p id="why">Follow the public reply, the private question and the email that unlocks one link.</p>
+</div>
+<div class="controls">
+<button id="play" class="primary">Play walkthrough</button>
+<button id="prev" aria-label="Previous step" title="Previous step">←</button>
+<button id="next" aria-label="Next step" title="Next step">→</button>
+<select id="jump" aria-label="Go to step"><option>Steps</option></select>
+<button id="replay">Replay</button>
+<button id="proof" class="primary" hidden>Reconcile receipt</button>
+</div>
+</div>
+</section>
+<aside>
+<div class="conversation">
+<div class="caption"><h3>Conversation</h3><span id="phase">Preview</span></div>
+<div id="chat" role="region" aria-label="Conversation history" tabindex="0"></div>
+</div>
+<details id="manual">
+<summary>Try a sample</summary>
+<div class="entry">
+<form id="step"><label for="sample" id="sample-label">Sample comment</label>
+<div class="row"><input id="sample" maxlength="24" value="pricing" autocomplete="off" spellcheck="false"><button class="primary" id="submit">Send comment</button></div></form>
+<div id="choices"></div>
+<label class="variant"><input type="checkbox" id="variants"> Allow variants including Pricng, prcing, price and pricing!</label>
+<small>Use samples only. Do not enter personal details.</small>
+</div>
+</details>
+<details id="technical"><summary>Technical details</summary>
+<p>Latest server result · <b id="state"></b></p>
+<div class="stats"><span>Inbox <b id="inbox">0</b></span><span>Calls <b id="calls">0</b></span><span>Accepted <b id="accepted">0</b></span></div>
+<ol id="timeline" aria-label="Decision timeline" tabindex="0"></ol>
+<details><summary>Outbox &amp; attempts</summary><div id="effects"></div></details>
+</details>
+</aside>
+</div>
+<footer>Independent example. The shop sends the public reply before the private reply. The simulator never contacts Instagram. Sessions last three minutes.</footer>
+</main>
+</body>
+</html>

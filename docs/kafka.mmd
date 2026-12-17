@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant K as Kafka
+    participant C as Consumer
+    participant P as PostgreSQL
+    participant R as Relay
+    K->>C: Input event
+    C->>P: Commit inbox and command
+    P-->>C: Decision saved
+    C-->>K: Commit next offset
+    Note over C,P: Crash before offset commit?<br/>Reuse the saved decision.
+    Note over P,R: One commit saves the<br/>receipt and the fact.
+    R->>P: Read pending fact
+    R->>K: Publish with stable event ID
+    K-->>R: Acknowledge
+    R->>P: Mark published
+    Note over K,R: A crash before the mark can repeat the event.<br/>Readers count each event ID once.

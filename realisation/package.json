@@ -1,0 +1,33 @@
+{
+  "name": "instagram-dm-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "kafka": "node --test tests/kafka.profile.ts",
+    "interactive": "node web/server.ts --fake",
+    "demo": "node src/demo.ts --fake",
+    "test": "node --test --test-concurrency=1 tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "node scripts/lint.ts && biome check src tests scripts web/*.ts web/*.js biome.json tsconfig.json tsconfig.build.json package.json",
+    "check": "npm run lint && npm run typecheck && npm run build && npm test",
+    "build": "tsc -p tsconfig.build.json",
+    "load": "node scripts/load.ts"
+  },
+  "dependencies": {
+    "fastify": "5.12.10",
+    "kafkajs": "2.2.4",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@babel/parser": "8.1.8",
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2"
+  }
+}
