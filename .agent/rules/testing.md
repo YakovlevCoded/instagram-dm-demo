@@ -4,4 +4,4 @@ For new behavior, write a small executable specification. Run it before implemen
 
 Use a new private cluster through the sandbox. Never rely on a shared DSN. For races, wait for IPC or PostgreSQL lock evidence. Bound the wait. Verify committed facts, calls and acceptances separately. A test that checks only a status code is insufficient for a send.
 
-Run the setup guide from `realisation/`. Run the local KRaft profile separately from the broker-free tests. Keep tests and the lint script subject to the same rules as source files.
+Run the setup guide from `implementation/`. Run the local KRaft profile separately from the broker-free tests. Keep tests and the lint script subject to the same rules as source files.

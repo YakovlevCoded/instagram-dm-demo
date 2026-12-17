@@ -28,4 +28,4 @@ The design assumes a trusted mapping across comment and messaging identities. Th
 
 The Kafka profile, interactive simulator, opt-in aliases and fault tests extend the architecture exercise. The [managed Kafka assumption](decisions.md#adr-1-kafka-and-postgresql) is a design choice. They illustrate the costs of concurrency and recovery. The [capacity model](scaling.md) uses hypothetical traffic. The test harness accepts no production destination.
 
-The reviewer can inspect the [evidence map](evidence.md), run the [local checks](../realisation/README.md) or try the isolated browser demo. All sample addresses use reserved domains.
+The reviewer can inspect the [evidence map](evidence.md), run the [local checks](../implementation/README.md) or try the isolated browser demo. All sample addresses use reserved domains.

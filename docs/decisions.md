@@ -16,7 +16,7 @@ External events cannot specify a tenant, recipient override, timer or receipt. T
 
 PostgreSQL stores the SHA-256 digest. The simulator keeps the permit in memory and never sends it to the HTTP provider. Losing the permit can prevent reconciliation.
 
-The [engine](../realisation/src/engine.ts) owns admission. The [worker](../realisation/src/worker.ts) claims and settles effects. The Kafka and HTTP adapters share the same admission logic. The [domain](../realisation/src/domain.ts) imports no adapters. The [transaction helper](../realisation/src/db.ts) uses one PostgreSQL client from BEGIN through COMMIT.
+The [engine](../implementation/src/engine.ts) owns admission. The [worker](../implementation/src/worker.ts) claims and settles effects. The Kafka and HTTP adapters share the same admission logic. The [domain](../implementation/src/domain.ts) imports no adapters. The [transaction helper](../implementation/src/db.ts) uses one PostgreSQL client from BEGIN through COMMIT.
 
 Local PostgreSQL 16 supports the required SQL. Hosted Supabase remains unverified. Use a private schema, restricted roles and a pooler that preserves transaction affinity. No service key is necessary. A separate sender would require authenticated service identity and secure evidence storage.
 
@@ -49,7 +49,7 @@ The service cannot infer intent from an unrelated email. Use only public pricing
 
 Assume a shared, managed Kafka service already connects the integration to downstream teams. The assignment does not specify the company’s infrastructure. With this assumption, the integration can reuse its producer, monitoring and access controls. Analytics and audit can replay the same events independently. We still maintain schemas, offset handling, lag alerts and the relay.
 
-An event records a fact. A send command asks the worker to act. PostgreSQL commits the inbox decision, workflow state and any new command together. The [`effects` table](../realisation/migrations/001_pricing.sql) holds one command per run and step. PostgreSQL also owns deadlines, leases and account quotas. Only the worker authorizes an attempt and hands it to the HTTP sender.
+An event records a fact. A send command asks the worker to act. PostgreSQL commits the inbox decision, workflow state and any new command together. The [`effects` table](../implementation/migrations/001_pricing.sql) holds one command per run and step. PostgreSQL also owns deadlines, leases and account quotas. Only the worker authorizes an attempt and hands it to the HTTP sender.
 
 A [Kafka transaction](https://kafka.apache.org/41/design/design/) cannot include that HTTP call. If the provider accepts a DM but the acknowledgment gets lost, the worker records [`UNKNOWN`](#adr-4-prefer-a-missed-send-to-a-duplicate). It never retries that send automatically. Without proof the visitor may miss the link.
 
@@ -61,11 +61,11 @@ If the team has no shared bus, use the [pilot thresholds](scaling.md#scaling-sig
 
 ![The consumer commits the offset after the database commit. If the relay repeats a fact, readers use the same event ID.](kafka.png)
 
-[Mermaid source](kafka.mmd) · [KafkaJS consumer API](https://kafka.js.org/docs/consuming) · [Runnable profile](../realisation/tests/kafka.profile.ts)
+[Mermaid source](kafka.mmd) · [KafkaJS consumer API](https://kafka.js.org/docs/consuming) · [Runnable profile](../implementation/tests/kafka.profile.ts)
 
 | Topic | Partition key | Consumer and commit point |
 |---|---|---|
-| `pricing.inbound.v1` | SHA-256 of the JSON array of tenant, account and person | `pricing.workflow.v1` commits offset + 1 after [admission](../realisation/src/engine.ts) commits. |
+| `pricing.inbound.v1` | SHA-256 of the JSON array of tenant, account and person | `pricing.workflow.v1` commits offset + 1 after [admission](../implementation/src/engine.ts) commits. |
 | `pricing.accepted.v1` | Opaque run UUID | `pricing.analytics.v1` and `pricing.audit.v1` each commit after a report write. Both exercise the same sample table. |
 
 The integration classifies a private reply as `email`, `stop` or `other` before publication. Only comment events contain text. Source IDs, person references, timestamps, hashes and public comments can still identify people. Restrict the input topic to trusted services. Limit retention to the verified replay period. Include broker copies in deletion procedures.
@@ -74,9 +74,9 @@ The profile binds one trusted account outside the payload. The key checks routin
 
 The consumer reads each partition in order with automatic commits off. Keep the partition count and key encoding stable. There is no order across partitions. A rebalance can repeat work after a database commit. The next member finds the original inbox decision. Trust source time and prompt identity even if records arrive out of order.
 
-For an invalid envelope, version or key, [the adapter](../realisation/src/kafka.ts) stores only the topic, partition and offset before advancing. Alert on any rejection. A malformed opt-out could leave a conversation active. In production, pause the affected scope until the integration resolves it. Database failures stop processing without a new offset. Supervise the consumer and restart from the last commit.
+For an invalid envelope, version or key, [the adapter](../implementation/src/kafka.ts) stores only the topic, partition and offset before advancing. Alert on any rejection. A malformed opt-out could leave a conversation active. In production, pause the affected scope until the integration resolves it. Database failures stop processing without a new offset. Supervise the consumer and restart from the last commit.
 
-The [acceptance trigger](../realisation/migrations/003_facts.sql) inserts a fact in the settlement transaction. One relay publishes pending rows in sequence and marks each after broker acknowledgment. A crash in between can repeat the same fact. Its body contains only version, event UUID and step. Readers deduplicate by event UUID. Give them no access to send commands. The local fixture shares one database role and demonstrates logic only.
+The [acceptance trigger](../implementation/migrations/003_facts.sql) inserts a fact in the settlement transaction. One relay publishes pending rows in sequence and marks each after broker acknowledgment. A crash in between can repeat the same fact. Its body contains only version, event UUID and step. Readers deduplicate by event UUID. Give them no access to send commands. The local fixture shares one database role and demonstrates logic only.
 
 ### ADR 2. Serialize transitions per account
 
@@ -110,7 +110,7 @@ A future trial could compare model predictions with those labels. Predictions mu
 
 ## When rules overlap
 
-Each account has one active recipe. The [schema](../realisation/src/policy.ts) rejects duplicate variants and unsupported fields. The [engine](../realisation/src/engine.ts) rejects stale edits. The pricing recipe accepts `Pricng` only if the customer enables that variant.
+Each account has one active recipe. The [schema](../implementation/src/policy.ts) rejects duplicate variants and unsupported fields. The [engine](../implementation/src/engine.ts) rejects stale edits. The pricing recipe accepts `Pricng` only if the customer enables that variant.
 
 **Design for multiple recipes.** Require a verified post ID. Exclude stopped contacts, unsupported media and conversations under manual control before matching. Rank exact keywords above approved aliases, approved typos and the final catch-all, in that order. Within a rank, a post rule wins over an account rule. For example, an exact account keyword beats a post alias. Two exact matches favor the post.
 
@@ -120,7 +120,7 @@ At save time, normalize case and whitespace. Reject equal-rank collisions in the
 
 ## Changing a running workflow
 
-A visitor starts on version 1. The customer changes the link while the visitor waits. [The worker](../realisation/src/worker.ts) reads version 1 for that run. New comments use version 2. STOP and revoked access still block unsent work on both versions. For an unsafe old link, disable sending before publishing a replacement. Editing a recipe alone cannot revoke a link.
+A visitor starts on version 1. The customer changes the link while the visitor waits. [The worker](../implementation/src/worker.ts) reads version 1 for that run. New comments use version 2. STOP and revoked access still block unsent work on both versions. For an unsafe old link, disable sending before publishing a replacement. Editing a recipe alone cannot revoke a link.
 
 **Deployment plan.** Keep recipe revisions separate from event schemas and worker releases. Add compatible columns first. Deploy readers that understand both formats before enabling new writers. Keep writers on the old format while old workers still claim work. Drain old workers and verify their leases before changing the format. Quarantine unsupported versions.
 
@@ -138,13 +138,13 @@ An internal settings API suffices while one application owns the editor. Conside
 
 **API rate.** Workers skip locked accounts. Each authorization reserves a slot under the account lock. The simulator spaces authorizations 50 ms apart. A confirmed 429 delays new authorizations even if the run ends. An earlier reservation can still reach HTTP during the pause. A real adapter must establish which requests share a quota.
 
-**Retries.** The [simulator](../realisation/src/local.ts) requires proof that the provider took no action. It accepts Retry-After in seconds or as a GMT HTTP date. The worker uses the longer of that delay and exponential backoff from 250 ms, then adds 0–99 ms of jitter. A missing or invalid header leaves the backoff in effect. A later pause always wins.
+**Retries.** The [simulator](../implementation/src/local.ts) requires proof that the provider took no action. It accepts Retry-After in seconds or as a GMT HTTP date. The worker uses the longer of that delay and exponential backoff from 250 ms, then adds 0–99 ms of jitter. A missing or invalid header leaves the backoff in effect. A later pause always wins.
 
 Workers release the lock before HTTP and never sleep under it. Each action has at most three attempts within its deadline. The sender checks STOP and access again. A bare 429 or lost receipt leaves the attempt in UNKNOWN.
 
-**Contact budget (design only).** A product could count each contact once per connected account per month, starting with the public reply. For a hard cap, reserve capacity atomically before the first chargeable action. Use a unique account, month and contact key. A retry or later DM in that month uses the same reservation. Keep it on UNKNOWN until reconciliation. The demo has no billing. Its [session limits](../realisation/README.md#one-browser-server) protect the host independently of API rate and retry limits.
+**Contact budget (design only).** A product could count each contact once per connected account per month, starting with the public reply. For a hard cap, reserve capacity atomically before the first chargeable action. Use a unique account, month and contact key. A retry or later DM in that month uses the same reservation. Keep it on UNKNOWN until reconciliation. The demo has no billing. Its [session limits](../implementation/README.md#one-browser-server) protect the host independently of API rate and retry limits.
 
-A viral post can keep one account busy while a quiet account has one eligible action. The [fairness test](../realisation/tests/recovery.test.ts#L239) gives the quiet account the next claim. A [quota test](../realisation/tests/decisions.test.ts#L57) lets it send while the busy account expires. Locked or paused accounts must wait. This policy offers no maximum latency guarantee.
+A viral post can keep one account busy while a quiet account has one eligible action. The [fairness test](../implementation/tests/recovery.test.ts#L239) gives the quiet account the next claim. A [quota test](../implementation/tests/decisions.test.ts#L57) lets it send while the busy account expires. Locked or paused accounts must wait. This policy offers no maximum latency guarantee.
 
 **Proposed backpressure.** Limit intake per connection. Reserve capacity for STOP, receipts and deadlines. If the queue exceeds its age budget, reject excess comments before commit with a retry delay. Preserve the original source ID and timestamp. Reject stale work even when capacity returns. Monitor the oldest eligible action per account and the latency of quiet accounts separately.
 
@@ -152,7 +152,7 @@ A viral post can keep one account busy while a quiet account has one eligible ac
 
 A retired timestamp remains ineligible after clock rollback. A verified STOP can only suppress sends, even on a disabled connection. Without confirmed bounds, the service blocks ordinary intake, claims, authorization, transport, settlement and deletion. Only the disposable fixture opts in automatically. If the horizon changes, migrate before rollout.
 
-**Maintenance.** At six hours the [indexed sweep](../realisation/src/retention.ts) may drop inbox detail. Keep keys for at least seven days from the later of admission and occurrence. A linked open run, outstanding action or UNKNOWN holds both and is revisited hourly. In the retirement transaction advance an account watermark through database time minus 24 hours. Limit work to 100 candidates under the same connection lock as intake. [Backfill and restore](../realisation/README.md#retention-and-offline-recovery) require isolated writers, a consistent snapshot and quarantine before reconciliation. Never infer safe delivery from a restored ready row.
+**Maintenance.** At six hours the [indexed sweep](../implementation/src/retention.ts) may drop inbox detail. Keep keys for at least seven days from the later of admission and occurrence. A linked open run, outstanding action or UNKNOWN holds both and is revisited hourly. In the retirement transaction advance an account watermark through database time minus 24 hours. Limit work to 100 candidates under the same connection lock as intake. [Backfill and restore](../implementation/README.md#retention-and-offline-recovery) require isolated writers, a consistent snapshot and quarantine before reconciliation. Never infer safe delivery from a restored ready row.
 
 **Before production**, supervise bounded worker loops around `tick` and `sweep`. Monitor ready age, lock waits, overdue deadlines and unknown attempts. Retry aborted transactions separately from sending. Alert on any scope violation. Pause sends after a database restore until the attempt ledger is reconciled. Verify account-specific private reply and inbound messaging permissions at activation and propagate revocation through `kill`. An app-level API response cannot establish account access. Require tenant-scoped roles and row security for external reads, retention and erasure rules for opaque identifiers, and an operational reconciliation tool. The sample trusts its internal caller. It has no live credentials or admin API.
 

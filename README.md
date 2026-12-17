@@ -10,6 +10,10 @@ A visitor comments `pricing` on an Instagram post. The shop replies in public, t
 
 ## Architecture
 
+This resilient, event-driven architecture guards against lost events and duplicate sends while Kafka lets other services consume events independently.
+
+**[Explore the architecture and delivery guarantees](ARCHITECTURE.md)**
+
 ```mermaid
 ---
 config:
@@ -32,7 +36,7 @@ flowchart TD
   DB --> W("<b>Worker</b><br/>Claim command"):::action
   W --> H("External<br/>HTTP sender"):::action
   H --> D{Receipt?}:::store
-  D -->|Missing| U("<b>UNKNOWN</b><br/>No retry"):::warn
+  D -->|Missing| U("<b>UNKNOWN</b><br/>No automatic retry"):::warn
   D -->|Accepted| O
   O --> R("<b>Relay</b><br/>Publish event"):::action --> F[Kafka facts]:::bus
   F --> A(Analytics):::action
@@ -45,13 +49,13 @@ flowchart TD
   classDef warn fill:#fff2df,stroke:#b4701b,color:#7d4200
 ```
 
-The [consumer](realisation/src/kafka.ts) saves the inbox decision, run state and any new command in one transaction. It then advances the Kafka offset. A replay adds no duplicate command to `effects`. The worker checks the recipient and deadline before calling the HTTP sender outside the transaction.
+The [consumer](implementation/src/kafka.ts) saves the inbox decision, run state and any new command in one transaction. It then advances the Kafka offset. A replay adds no duplicate command to `effects`. The worker checks the recipient and deadline before calling the HTTP sender outside the transaction.
 
-**Transactional Outbox Pattern** · PostgreSQL commits the acceptance receipt and its [`fact_outbox`](realisation/migrations/003_facts.sql) row together. The event survives a crash after commit, and readers use its stable ID to ignore duplicates.
+**Transactional Outbox Pattern** · PostgreSQL commits the acceptance receipt and its [`fact_outbox`](implementation/migrations/003_facts.sql) row together. The event survives a crash after commit, and readers use its stable ID to ignore duplicates.
 
-The [assignment](docs/specification.md) leaves the company’s stack open. The browser illustrates Kafka. The [local KRaft profile](realisation/README.md#run-the-kafka-profile) runs a real broker.
+The [assignment](docs/specification.md) leaves the company’s stack open. The browser illustrates Kafka. The [local KRaft profile](implementation/README.md#run-the-kafka-profile) runs a real broker.
 
-[Diagram source](docs/architecture.mmd) · [Design decisions](docs/decisions.md) · [Evidence](docs/evidence.md) · [Run locally](realisation/README.md)
+[Diagram source](docs/architecture.mmd) · [Design decisions](docs/decisions.md) · [Evidence](docs/evidence.md) · [Run locally](implementation/README.md)
 
 ## Corner cases
 
@@ -63,18 +67,18 @@ The [assignment](docs/specification.md) leaves the company’s stack open. The b
 ✅ **STOP before authorization** — The pending send is canceled.<br>
 ✅ **Confirmed 429 rejection** — Retries honor `Retry-After`.
 
-[All corner cases and tests](CORNER-CASES.md) · [Early reply race](REVIEW.md#early-reply-race)
+[All corner cases and tests](ARCHITECTURE.md#corner-cases) · [Early reply race](ARCHITECTURE.md#early-reply-race)
 
 ## Verification checklist
 
-- [x] Lint, strict type checks, the build and 136 automated tests passed, including [cancellation](REVIEW.md#process-and-transaction-drills) and [restore](realisation/tests/restore.test.ts).
+- [x] Lint, strict type checks, the build and 136 automated tests passed, including [cancellation](ARCHITECTURE.md#process-and-transaction-drills) and [restore](implementation/tests/restore.test.ts).
 - [x] [Local Kafka tests](docs/evidence.md#local-kafka-check) passed with a real broker.
 - [x] Two HTTPS sessions covered replay and recovery. The server rejected a foreign origin.
 - [x] Two GET requests confirmed one public reply in a [separate Instagram API check](docs/evidence.md#instagram-api-check).
 
 ## Scaling
 
-Each configuration completed 100 simulated sends in [one local HTTP run](realisation/BENCHMARK.md#execution-record) under five seconds, without Kafka or Instagram.
+Each configuration completed 100 simulated sends in [one local HTTP run](implementation/BENCHMARK.md#execution-record) under five seconds, without Kafka or Instagram.
 
 | Workers | Accepted/s | Input ACK p95 (ms) |
 |---:|---:|---:|

@@ -21,7 +21,7 @@ Open waits use storage and index space but occupy no worker slots. With 50 ms be
 
 ## Storage envelope
 
-At 1 KiB per indexed event, storage would grow by 8.45 GiB/day. A [disposable fixture](../realisation/scripts/storage.ts) backfilled 10,000 eight-hour-old ignored comments on one connection with 32-character source and participant IDs. PostgreSQL 16.14 reported the following bytes before pruning. Totals include additional relation overhead.
+At 1 KiB per indexed event, storage would grow by 8.45 GiB/day. A [disposable fixture](../implementation/scripts/storage.ts) backfilled 10,000 eight-hour-old ignored comments on one connection with 32-character source and participant IDs. PostgreSQL 16.14 reported the following bytes before pruning. Totals include additional relation overhead.
 
 | Relation | Heap | Indexes | Total | Total per row |
 |---|---:|---:|---:|---:|
@@ -48,7 +48,7 @@ Track Kafka lag, the oldest unpublished fact and the oldest eligible command sep
 
 If the team has no shared bus, reconsider Kafka when two consumers need independent replay. For a performance trial, check that the oldest ready work exceeds 30 seconds for five minutes despite spare provider quota. Confirm that reporting or polling still delays admission after tuning. Compare queue age and admission latency under the same load.
 
-These thresholds are proposals for a pilot. The [incident playbook](../REVIEW.md#short-incident-playbook) covers service interruptions.
+These thresholds are proposals for a pilot. The [incident playbook](../ARCHITECTURE.md#short-incident-playbook) covers service interruptions.
 
 | Observe | Next action | When to stop |
 |---|---|---|
@@ -63,4 +63,4 @@ These thresholds are proposals for a pilot. The [incident playbook](../REVIEW.md
 
 ## Local workload evidence
 
-In [local HTTP runs](../realisation/BENCHMARK.md#execution-record), 1, 2 and 4 workers recorded 21.11, 21.72 and 20.64 simulated acceptances/s. Four workers used more CPU without improving throughput. These short runs exclude Kafka.
+In [local HTTP runs](../implementation/BENCHMARK.md#execution-record), 1, 2 and 4 workers recorded 21.11, 21.72 and 20.64 simulated acceptances/s. Four workers used more CPU without improving throughput. These short runs exclude Kafka.

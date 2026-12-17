@@ -9,19 +9,19 @@
 
 | Task | Guidance | Check |
 |---|---|---|
-| Design | [Decisions](docs/decisions.md#why-these-choices) | [Current workflow](README.md#architecture), [source](docs/architecture.mmd) and [event contract](docs/decisions.md#event-contract) |
-| Implementation and tests | [Test first](.agent/rules/testing.md) | [Local setup](realisation/README.md#run-the-example) |
-| Kafka | [Local KRaft](realisation/README.md#run-the-kafka-profile) | [Broker profile](realisation/tests/kafka.profile.ts) and [outbox tests](realisation/tests/kafka.test.ts) |
-| Code review | [Review gate](.agent/rules/review.md) | [Failure matrix](REVIEW.md#invariants-and-evidence) |
-| Delivery and security | [Security](.agent/rules/security.md), [adapter check](.agent/skills/adapter-check/SKILL.md) | [Handoff tests](realisation/tests/gate.test.ts) |
-| Corner cases | [Edge cases](.agent/rules/edge-cases.md), [race review](.agent/skills/race-review/SKILL.md) | [Checklist](CORNER-CASES.md), [process drills](REVIEW.md#process-and-transaction-drills) |
-| Demo | [Walkthrough](realisation/README.md#try-the-interactive-demo) | [Replay](realisation/tests/walkthrough.test.ts), [sessions](realisation/tests/browser.test.ts) |
-| Scaling | [Capacity model](docs/scaling.md) and [thresholds](docs/scaling.md#scaling-signals) | [Local protocol](realisation/BENCHMARK.md), [driver probe](realisation/tests/probe.test.ts) |
+| Design | [Decisions](docs/decisions.md#why-these-choices) | [Current workflow](ARCHITECTURE.md#workflow), [source](docs/architecture.mmd) and [event contract](docs/decisions.md#event-contract) |
+| Implementation and tests | [Test first](.agent/rules/testing.md) | [Local setup](implementation/README.md#run-the-example) |
+| Kafka | [Local KRaft](implementation/README.md#run-the-kafka-profile) | [Broker profile](implementation/tests/kafka.profile.ts) and [outbox tests](implementation/tests/kafka.test.ts) |
+| Code review | [Review gate](.agent/rules/review.md) | [Failure matrix](ARCHITECTURE.md#invariants-and-evidence) |
+| Delivery and security | [Security](.agent/rules/security.md), [adapter check](.agent/skills/adapter-check/SKILL.md) | [Handoff tests](implementation/tests/gate.test.ts) |
+| Corner cases | [Edge cases](.agent/rules/edge-cases.md), [race review](.agent/skills/race-review/SKILL.md) | [Checklist](ARCHITECTURE.md#corner-cases), [process drills](ARCHITECTURE.md#process-and-transaction-drills) |
+| Demo | [Walkthrough](implementation/README.md#try-the-interactive-demo) | [Replay](implementation/tests/walkthrough.test.ts), [sessions](implementation/tests/browser.test.ts) |
+| Scaling | [Capacity model](docs/scaling.md) and [thresholds](docs/scaling.md#scaling-signals) | [Local protocol](implementation/BENCHMARK.md), [driver probe](implementation/tests/probe.test.ts) |
 | Editing and AI disclosure | [Wording](docs/specification.md#why-the-demo-uses-different-wording) | Check links, [API evidence](docs/evidence.md#instagram-api-check) and [authorship](AI-USAGE.md). |
 
 ## Project rules
 
-Keep the [failure matrix](REVIEW.md) and [corner cases](CORNER-CASES.md) consistent with the tests. From `realisation/`, run `npm ci --ignore-scripts`, `npm run check` and `npm run demo` using the [setup guide](realisation/README.md). Run `npm run kafka` separately for broker changes. Keep all code, tests, dependencies and configuration inside that directory. Do not add code comments or suppression directives. Limit every handwritten file to 300 physical lines including blanks. Check files outside `realisation/` separately.
+Keep the [failure matrix](ARCHITECTURE.md#invariants-and-evidence) and [corner cases](ARCHITECTURE.md#corner-cases) consistent with the tests. From `implementation/`, run `npm ci --ignore-scripts`, `npm run check` and `npm run demo` using the [setup guide](implementation/README.md). Run `npm run kafka` separately for broker changes. Keep all code, tests, dependencies and configuration inside that directory. Do not add code comments or suppression directives. Limit every handwritten file to 300 physical lines including blanks. Check files outside `implementation/` separately.
 
 ## Before a change
 

@@ -1,27 +1,27 @@
 # Output and evidence
 
-[Input specification](specification.md) · [Decision records](decisions.md) · [Failure matrix](../REVIEW.md)
+[Input specification](specification.md) · [Decision records](decisions.md) · [Failure matrix](../ARCHITECTURE.md#invariants-and-evidence)
 
 The [architecture diagram](architecture.png) follows a comment through the workflow. The [Kafka sequence](kafka.png) shows both replay points. The [sequence diagram](early-reply.png) shows what happens when a visitor replies before the provider returns a receipt.
 
 | Requirement | Decision | Code | Evidence | Limit |
 |---|---|---|---|---|
-| Configure the trigger | ADR 3 and 7 pin an exact keyword and aliases. | [Policy](../realisation/src/policy.ts) | [Examples and exclusions](../realisation/tests/keyword.test.ts) | Hints cover one edit in an ASCII word. |
-| Process one comment once | ADR 1 and 2 serialize admission and create one intent. | [Engine](../realisation/src/engine.ts) | [Concurrent processes](../realisation/tests/process.test.ts) | A busy account can delay other comments on that account. |
-| Reply in order | ADR 3 defines the steps. A receipt allows the next send. | [State transitions](../realisation/src/domain.ts) | [HTTP journey](../realisation/tests/http.test.ts) | Acceptance does not prove that the visitor read the message. |
-| Wait for the same person | ADR 6 defines the email check. The engine also checks identity and time. | [Eligibility](../realisation/src/domain.ts) | [Races](../realisation/tests/workflow.test.ts) | Identity comes from the integration. |
-| Recover the pricing link safely | ADR 4 requires evidence for the exact attempt. | [Handoff](../realisation/src/dispatch.ts) | [Lost receipt](../realisation/tests/evidence.test.ts) | Missing evidence can stop the run. |
-| Keep replay protection | ADR 5 separates history from replay keys. | [Cleanup](../realisation/src/retention.ts) | [Retention](../realisation/tests/retention.test.ts), [migration](../realisation/tests/backfill.test.ts), [restore](../realisation/tests/restore.test.ts) | The adapter must verify the replay horizon. |
-| Explore failure cases | The simulator uses the same worker. | [Browser driver](../realisation/web/journey.ts) | [Sessions](../realisation/tests/browser.test.ts), [replay](../realisation/tests/walkthrough.test.ts) | The provider and its evidence are synthetic. |
-| Estimate capacity | Separate intake, attempts, waits and cleanup. | [Capacity model](scaling.md) and [driver](../realisation/scripts/load.ts) | [Storage](../realisation/tests/storage.test.ts), [results](../realisation/BENCHMARK.md#execution-record) | A short experiment cannot establish steady production capacity. |
+| Configure the trigger | ADR 3 and 7 pin an exact keyword and aliases. | [Policy](../implementation/src/policy.ts) | [Examples and exclusions](../implementation/tests/keyword.test.ts) | Hints cover one edit in an ASCII word. |
+| Process one comment once | ADR 1 and 2 serialize admission and create one intent. | [Engine](../implementation/src/engine.ts) | [Concurrent processes](../implementation/tests/process.test.ts) | A busy account can delay other comments on that account. |
+| Reply in order | ADR 3 defines the steps. A receipt allows the next send. | [State transitions](../implementation/src/domain.ts) | [HTTP journey](../implementation/tests/http.test.ts) | Acceptance does not prove that the visitor read the message. |
+| Wait for the same person | ADR 6 defines the email check. The engine also checks identity and time. | [Eligibility](../implementation/src/domain.ts) | [Races](../implementation/tests/workflow.test.ts) | Identity comes from the integration. |
+| Recover the pricing link safely | ADR 4 requires evidence for the exact attempt. | [Handoff](../implementation/src/dispatch.ts) | [Lost receipt](../implementation/tests/evidence.test.ts) | Missing evidence can stop the run. |
+| Keep replay protection | ADR 5 separates history from replay keys. | [Cleanup](../implementation/src/retention.ts) | [Retention](../implementation/tests/retention.test.ts), [migration](../implementation/tests/backfill.test.ts), [restore](../implementation/tests/restore.test.ts) | The adapter must verify the replay horizon. |
+| Explore failure cases | The simulator uses the same worker. | [Browser driver](../implementation/web/journey.ts) | [Sessions](../implementation/tests/browser.test.ts), [replay](../implementation/tests/walkthrough.test.ts) | The provider and its evidence are synthetic. |
+| Estimate capacity | Separate intake, attempts, waits and cleanup. | [Capacity model](scaling.md) and [driver](../implementation/scripts/load.ts) | [Storage](../implementation/tests/storage.test.ts), [results](../implementation/BENCHMARK.md#execution-record) | A short experiment cannot establish steady production capacity. |
 
-See the [open-source examples](decisions.md#what-to-reuse) behind the design and the [gaps in test coverage](../REVIEW.md#where-the-tests-stop).
+See the [open-source examples](decisions.md#what-to-reuse) behind the design and the [gaps in test coverage](../ARCHITECTURE.md#where-the-tests-stop).
 
 The sample handles one recipe per account. [Overlapping rules](decisions.md#when-rules-overlap) and [mixed worker versions](decisions.md#changing-a-running-workflow) remain design proposals. The checks exclude hosted Supabase, primary failover, sustained production load and screen reader speech. The [example funnel](#example-funnel) uses hypothetical counts. No analytics service reconciles them after cleanup.
 
 ## Local Kafka check
 
-On 17 December 2026, the [KRaft profile](../realisation/README.md#run-the-kafka-profile) ran against Apache Kafka 4.1.2 and PostgreSQL 16.14. It used one broker, two partitions per topic, synthetic inputs and a loopback HTTP simulator.
+On 17 December 2026, the [KRaft profile](../implementation/README.md#run-the-kafka-profile) ran against Apache Kafka 4.1.2 and PostgreSQL 16.14. It used one broker, two partitions per topic, synthetic inputs and a loopback HTTP simulator.
 
 - The consumer failed after admission and before the offset commit. A replacement read the event again. Another copy still left one run and one command.
 - Two members of the workflow group each handled records on a separate partition. The consumer recorded a malformed input before advancing.
@@ -29,7 +29,7 @@ On 17 December 2026, the [KRaft profile](../realisation/README.md#run-the-kafka-
 - The relay stopped after publication and before the database update. Analytics and audit each read four records with three distinct event IDs. The simulator still had three calls and three acceptances.
 - A second visitor completed all three steps without faults. Analytics resumed at its saved offsets and read three new facts.
 
-The [outbox test](../realisation/tests/kafka.test.ts) also forced a database failure during settlement. The fact and the receipt rolled back together. The [browser walkthrough](../realisation/web/replay.js) illustrates Kafka without a broker. Chrome checks at 390 and 1320 pixels covered duplicate input, typos, early replies, missing receipts, recovery and STOP. Keyboard navigation and replay sent no additional POST requests. The [capacity measurements](../realisation/BENCHMARK.md) exclude Kafka. This check did not measure production lag or test broker failover, topic permissions or replay beyond retention.
+The [outbox test](../implementation/tests/kafka.test.ts) also forced a database failure during settlement. The fact and the receipt rolled back together. The [browser walkthrough](../implementation/web/replay.js) illustrates Kafka without a broker. Chrome checks at 390 and 1320 pixels covered duplicate input, typos, early replies, missing receipts, recovery and STOP. Keyboard navigation and replay sent no additional POST requests. The [capacity measurements](../implementation/BENCHMARK.md) exclude Kafka. This check did not measure production lag or test broker failover, topic permissions or replay beyond retention.
 
 ## Instagram API check
 
@@ -49,9 +49,9 @@ Instagram denied permission. The exact cause remains unknown. No DM went out. Th
 
 ## How support reads a run
 
-A visitor replied but did not receive the link. Confirm the tenant, account and run ID. Call [history(pool, scope, id)](../realisation/src/history.ts) on the primary. A scope mismatch returns no result. Only internal callers can use this function.
+A visitor replied but did not receive the link. Confirm the tenant, account and run ID. Call [history(pool, scope, id)](../implementation/src/history.ts) on the primary. A scope mismatch returns no result. Only internal callers can use this function.
 
-In the [lost receipt test](../realisation/tests/decisions.test.ts#L23), support can explain why the worker stopped.
+In the [lost receipt test](../implementation/tests/decisions.test.ts#L23), support can explain why the worker stopped.
 
 | Record | Result | What support can say |
 |---|---|---|

@@ -19,7 +19,7 @@ flowchart TD
   DB --> W("<b>Worker</b><br/>Claim command"):::action
   W --> H("External<br/>HTTP sender"):::action
   H --> D{Receipt?}:::store
-  D -->|Missing| U("<b>UNKNOWN</b><br/>No retry"):::warn
+  D -->|Missing| U("<b>UNKNOWN</b><br/>No automatic retry"):::warn
   D -->|Accepted| O
   O --> R("<b>Relay</b><br/>Publish event"):::action --> F[Kafka facts]:::bus
   F --> A(Analytics):::action

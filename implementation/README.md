@@ -1,12 +1,12 @@
 # Run Instagram DM Demo
 
-[Architecture](../README.md) · [Race and failure tests](../REVIEW.md)
+[Architecture](../ARCHITECTURE.md) · [Race and failure tests](../ARCHITECTURE.md#invariants-and-evidence)
 
 The [Kafka profile](#run-the-kafka-profile) runs the workflow with Apache Kafka, TypeScript, Node.js, Fastify and PostgreSQL. The browser and `npm run demo` use HTTP input without Kafka. Tests use separate database clients, a worker subprocess and a loopback HTTP server. The simulator has no connection to Instagram.
 
 ## Run the example
 
-Open a shell in `realisation/`. On a private server, use a local account without root privileges. Keep the ports private. The simulator binds only to 127.0.0.1. You need no proxy or firewall changes.
+Open a shell in `implementation/`. On a private server, use a local account without root privileges. Keep the ports private. The simulator binds only to 127.0.0.1. You need no proxy or firewall changes.
 
 Use Node.js 24, npm and PostgreSQL 16 server tools (`initdb` and `pg_ctl` on PATH) on macOS or Linux as a non-root user. Use a short writable path for the Unix socket. The full path to the temporary `.pg-*` directory must fit in 84 bytes. On macOS with Homebrew, install `postgresql@16` and add its `bin` directory to PATH. No running server, Docker, credentials or environment file required.
 
@@ -24,7 +24,7 @@ Each database suite and demo creates a private `.pg-*` directory. It disables TC
 
 Run the setup above first. Stop the interactive server before linting so the linter does not scan a temporary database. Install JDK 17 and set `JAVA_HOME` to its root. Use a directory without spaces for Kafka.
 
-If you already have Apache Kafka 4.1.2, set `KAFKA_HOME` to the extracted distribution. Otherwise run these commands from `realisation/` in Bash or Zsh. They check the archive against the [Apache SHA-512 digest](https://downloads.apache.org/kafka/4.1.2/kafka_2.13-4.1.2.tgz.sha512) before extraction.
+If you already have Apache Kafka 4.1.2, set `KAFKA_HOME` to the extracted distribution. Otherwise run these commands from `implementation/` in Bash or Zsh. They check the archive against the [Apache SHA-512 digest](https://downloads.apache.org/kafka/4.1.2/kafka_2.13-4.1.2.tgz.sha512) before extraction.
 
 ```sh
 work=$(mktemp -d)
@@ -69,7 +69,7 @@ The [driver](web/journey.ts) reads committed state after each step. It holds syn
 
 ### Hosting
 
-Use an unprivileged service with a private network namespace. Limit CPU and memory. Keep the application read-only. Set `APP` to the absolute path of `realisation/`. From a short writable runtime directory, run `node "$APP/web/server.ts" --fake https://your-dedicated-host.example`. This mode listens on `demo.sock`. Allow only the service and trusted proxy to traverse the parent directory.
+Use an unprivileged service with a private network namespace. Limit CPU and memory. Keep the application read-only. Set `APP` to the absolute path of `implementation/`. From a short writable runtime directory, run `node "$APP/web/server.ts" --fake https://your-dedicated-host.example`. This mode listens on `demo.sock`. Allow only the service and trusted proxy to traverse the parent directory.
 
 Terminate HTTPS at the proxy. Serve index.html, screen.css, app.js, map.js and replay.js and proxy only `/open` and `/play`. For a separate static host, use same-origin rewrites for those two commands. Allow only the exact approved frontend origin for those POST requests. Preserve the direct origin. Never cache session responses.
 
@@ -86,7 +86,7 @@ npm test
 node --test --test-name-pattern='lost HTTP ACK|worker process|DM and timeout' tests/*.test.ts
 ```
 
-The linter checks files under `realisation/`, including JS, TypeScript, configuration files, SQL, HTML and CSS. It limits handwritten files to 300 physical lines including blank lines. The root dependency directory, generated dist and coverage outputs, package-lock.json and Git metadata are excluded. Run [the fixture tests](tests/lint.test.ts) to check both sides of the line limit and quoted URL cases. Biome then checks formatting and lint rules.
+The linter checks files under `implementation/`, including JS, TypeScript, configuration files, SQL, HTML and CSS. It limits handwritten files to 300 physical lines including blank lines. The root dependency directory, generated dist and coverage outputs, package-lock.json and Git metadata are excluded. Run [the fixture tests](tests/lint.test.ts) to check both sides of the line limit and quoted URL cases. Biome then checks formatting and lint rules.
 
 ## Publish a recipe
 
